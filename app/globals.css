@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+:root,
+html[data-theme="dark"] {
+  --bg: #12100e;
+  --raised: #1c1814;
+  --ink: #f4efe8;
+  --muted: #a3988d;
+  --amber: #e7a15c;
+  --copper: #d4925a;
+  --emerald: #3dbe86;
+  --danger: #e36d5c;
+  --line: rgba(244, 239, 232, 0.1);
+  --glass: rgba(244, 239, 232, 0.045);
+  --sheen: rgba(255, 255, 255, 0.05);
+  --elev: 0 10px 28px rgba(0, 0, 0, 0.28);
+  --nav: rgba(18, 16, 14, 0.9);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --glow: rgba(231, 161, 92, 0.16);
+  --glow-green: rgba(61, 190, 134, 0.08);
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg: #f6f1ea;
+  --raised: #fffaf5;
+  --ink: #1c1612;
+  --muted: #5c5148;
+  --amber: #9a5414;
+  --copper: #8a4e22;
+  --emerald: #0c6b45;
+  --danger: #b42318;
+  --line: rgba(28, 22, 18, 0.1);
+  --glass: rgba(255, 250, 245, 0.9);
+  --sheen: rgba(255, 255, 255, 0.95);
+  --elev: 0 10px 28px rgba(72, 42, 18, 0.07);
+  --nav: rgba(246, 241, 234, 0.92);
+  --scrim: rgba(28, 22, 18, 0.38);
+  --glow: rgba(154, 84, 20, 0.1);
+  --glow-green: rgba(12, 107, 69, 0.06);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-amber: var(--amber);
+  --color-copper: var(--copper);
+  --color-emerald: var(--emerald);
+  --color-danger: var(--danger);
+  --color-onfill: #1c140e;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+  font-feature-settings: "kern" 1, "liga" 1;
+  text-rendering: optimizeLegibility;
+  background-image:
+    radial-gradient(900px 420px at 50% -8%, var(--glow), transparent 55%),
+    radial-gradient(680px 380px at 100% 100%, var(--glow-green), transparent 42%);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  touch-action: manipulation;
+}
+
+.chord-name {
+  height: 2rem;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 2rem;
+  letter-spacing: 0;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+input,
+select,
+textarea {
+  border: 1px solid var(--line);
+}
+
+input[type="range"] {
+  accent-color: var(--amber);
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--amber) 35%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.pt-safe {
+  padding-top: calc(0.75rem + env(safe-area-inset-top));
+}
+
+.pb-safe {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.pb-nav {
+  padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
+}
+
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--elev), inset 0 1px 0 var(--sheen);
+}
+
+.nav-bar {
+  background: var(--nav);
+  border-color: var(--line);
+}
+
+.scrim {
+  background: var(--scrim);
+}
+
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.bg-amber.text-bg,
+.bg-emerald.text-bg {
+  color: #1c140e;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.wheel-mask {
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+}
+
+.needle {
+  transition: transform 140ms linear;
+}
+
+@media (min-width: 768px) {
+  .pb-nav {
+    padding-bottom: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tab-enter {
+    animation: tab-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sheet-in {
+    animation: sheet-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .in-tune {
+    animation: intune-flash 900ms ease-out;
+  }
+
+  .pulse-soft {
+    animation: pulse-soft 1.6s ease-in-out infinite;
+  }
+}
+
+.in-tune {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--emerald) 55%, transparent),
+    0 0 42px color-mix(in srgb, var(--emerald) 42%, transparent);
+}
+
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes intune-flash {
+  0% {
+    background-color: transparent;
+  }
+  40% {
+    background-color: color-mix(in srgb, var(--emerald) 28%, transparent);
+  }
+  100% {
+    background-color: color-mix(in srgb, var(--emerald) 10%, transparent);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
