@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChordDetail } from "@/components/chord-sheet";
 import { CustomTuningPanel } from "@/components/custom-tuning";
 import { DrumWheel } from "@/components/drum-wheel";
+import { KeyPicker } from "@/components/key-picker";
 import { PracticePanel } from "@/components/practice-panel";
 import { ReverseChord } from "@/components/reverse-chord";
 import { VibeFilterBar } from "@/components/vibe-filter";
@@ -16,7 +17,7 @@ import {
   recommendCapo,
   type ShapeId,
 } from "@/lib/music/capo";
-import { KEY_WHEEL, preferFlats, tonicName } from "@/lib/music/pitch";
+import { preferFlats, tonicName } from "@/lib/music/pitch";
 import { pitchNames } from "@/lib/music/fretboard";
 import { resolveTuning, uniformOffset, type Tuning } from "@/lib/music/tunings";
 import type { DotLabel } from "@/lib/studio";
@@ -49,7 +50,7 @@ export function WheelTab() {
 
   return (
     <div className="px-5 pb-8">
-      <h2 className="font-display text-[2rem] leading-none">What key is the song in?</h2>
+      <h2 className="font-display mt-3 text-[2rem] leading-none">What key is the song in?</h2>
       <div className="mt-4 flex rounded-full bg-raised p-1" role="radiogroup" aria-label="Major or minor">
         {(["major", "minor"] as const).map((mode) => {
           const selected = studio.mode === mode;
@@ -77,14 +78,8 @@ export function WheelTab() {
         })}
       </div>
 
-      <div className="mx-auto mt-4 max-w-xs">
-        <DrumWheel
-          label="Song key"
-          items={KEY_WHEEL.map((key) => ({ id: String(key.pc), label: key.label }))}
-          value={String(studio.songPc)}
-          onChange={(id) => update({ songPc: Number(id), shapeId: "auto" })}
-          compact
-        />
+      <div className="mt-4">
+        <KeyPicker value={studio.songPc} onChange={(pc) => update({ songPc: pc, shapeId: "auto" })} />
       </div>
 
       <section className="mt-8">
@@ -102,7 +97,7 @@ export function WheelTab() {
               className="min-h-[5.25rem] rounded-2xl bg-raised px-3 py-3 text-left"
             >
               <span className="chord-name block">{chord.played}</span>
-              <span className="mt-2 block text-[11px] leading-4 text-muted">sounds like {chord.sounding}</span>
+              <span className="mt-2 block text-[13px] leading-4 text-ink/70">sounds like {chord.sounding}</span>
             </button>
           ))}
         </div>

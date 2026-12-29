@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useStudio } from "@/components/studio-context";
 import type { ThemePreference } from "@/lib/studio";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 const THEMES: Array<{ id: ThemePreference; label: string }> = [
   { id: "system", label: "System" },
@@ -69,6 +70,25 @@ export function AboutSheet({ onClose }: { onClose: () => void }) {
           Hear it plays MusyngKite <span className="text-ink">acoustic_guitar_steel</span> notes from the
           gleitz/midi-js-soundfonts library, licensed under CC BY-SA 3.0.
         </p>
+
+        <h3 className="mt-6 text-sm font-semibold">Privacy and help</h3>
+        <div className="mt-2 grid gap-2">
+          <a href="/privacy" className="flex min-h-12 items-center justify-between rounded-2xl bg-bg px-4 text-[15px]">
+            <span>Privacy policy</span>
+            <span className="text-muted" aria-hidden>
+              ›
+            </span>
+          </a>
+          {SUPPORT_EMAIL ? (
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="flex min-h-12 items-center justify-between rounded-2xl bg-bg px-4 text-[15px]">
+              <span>Contact support</span>
+              <span className="text-muted" aria-hidden>
+                ›
+              </span>
+            </a>
+          ) : null}
+        </div>
+        <p className="mt-3 text-xs text-muted">Version 1.0</p>
 
         <button type="button" onClick={onClose} className="mt-6 mb-2 min-h-12 w-full rounded-2xl bg-amber text-base font-semibold text-onfill">
           Done

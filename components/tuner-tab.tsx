@@ -18,6 +18,7 @@ export function TunerTab() {
   const [pitch, setPitch] = useState<number | null>(null);
   const [live, setLive] = useState(false);
   const [settled, setSettled] = useState<boolean[]>(() => Array(6).fill(false));
+  const [more, setMore] = useState(false);
   const smoother = useRef(new PitchSmoother());
   const targets = tuning.midi.map((midi) => midiToFreq(midi, studio.referenceA4));
   const targetsRef = useRef(targets);
@@ -169,6 +170,22 @@ export function TunerTab() {
 
       <TuningMeter cents={live ? cents : null} inTune={inTune} note={note} detail={detail} />
 
+      {error ? <p className="mt-3 rounded-2xl bg-danger/15 px-3 py-3 text-sm text-danger">{error}</p> : null}
+
+      <button
+        type="button"
+        onClick={() => {
+          setError(null);
+          setRunning((value) => !value);
+        }}
+        className="mt-3 min-h-14 w-full rounded-2xl bg-amber text-base font-semibold text-onfill"
+      >
+        {running ? "Stop tuner" : "Start tuner"}
+      </button>
+      {!running ? (
+        <p className="mt-2 text-center text-xs leading-5 text-muted">The first tap asks to use the microphone.</p>
+      ) : null}
+
       <label className="sr-only" htmlFor="tuner-tuning">
         Tuning
       </label>
@@ -193,34 +210,7 @@ export function TunerTab() {
           </option>
         ))}
       </select>
-      <label className="mt-3 block text-xs text-muted">
-        Reference A4 · {a4} Hz
-        <input
-          type="range"
-          min={430}
-          max={450}
-          value={a4}
-          onChange={(event) => update({ referenceA4: Number(event.target.value) })}
-          className="mt-1 w-full"
-        />
-      </label>
       <p className="mt-2 text-xs leading-5 text-muted">{capoEffectLine(tuning.name, tuning.midi, 0, tuning.flats)}</p>
-
-      {error ? <p className="mt-3 rounded-2xl bg-danger/15 px-3 py-3 text-sm text-danger">{error}</p> : null}
-
-      <button
-        type="button"
-        onClick={() => {
-          setError(null);
-          setRunning((value) => !value);
-        }}
-        className="mt-3 min-h-14 w-full rounded-2xl bg-amber text-base font-semibold text-onfill"
-      >
-        {running ? "Stop tuner" : "Start tuner"}
-      </button>
-      <p className="mt-2 text-center text-xs leading-5 text-muted">
-        The first tap unlocks audio and asks for the microphone. Echo cancellation, noise suppression, and auto gain stay off so the pitch is the raw string.
-      </p>
 
       {guided ? (
         <ul className="mt-4 grid gap-2">
@@ -272,6 +262,36 @@ export function TunerTab() {
         >
           Play reference tone
         </button>
+      ) : null}
+
+      <button
+        type="button"
+        aria-expanded={more}
+        onClick={() => setMore((value) => !value)}
+        className="mt-4 flex min-h-12 w-full items-center justify-between text-left"
+      >
+        <span className="text-sm font-semibold">More</span>
+        <span className="text-muted" aria-hidden>
+          {more ? "▾" : "▸"}
+        </span>
+      </button>
+      {more ? (
+        <div className="space-y-2">
+          <label className="block text-xs text-muted">
+            Reference pitch · A = {a4} Hz (most music uses 440)
+            <input
+              type="range"
+              min={430}
+              max={450}
+              value={a4}
+              onChange={(event) => update({ referenceA4: Number(event.target.value) })}
+              className="mt-1 w-full"
+            />
+          </label>
+          <p className="text-xs leading-5 text-muted">
+            The tuner hears the raw string, with no noise filtering, so the reading stays accurate.
+          </p>
+        </div>
       ) : null}
     </div>
   );

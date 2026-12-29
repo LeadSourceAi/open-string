@@ -1,4 +1,4 @@
-import { bestCapo, degreeSymbol, degreesFor, familyById } from "./capo";
+import { activeShapePlan, degreeSymbol, degreesFor, familyById, type CapoStyle, type ShapeId } from "./capo";
 import { parseChordSymbol, transposeChordSymbol, type Quality } from "./chord";
 import { type Mode, mod12 } from "./pitch";
 import { featuredVoicing } from "./vibe-palette";
@@ -268,10 +268,17 @@ function pushChord(
   });
 }
 
-function standardPlan(songPc: number, mode: Mode, offset: number): TuningKeyPlan {
+function standardPlan(
+  songPc: number,
+  mode: Mode,
+  offset: number,
+  shapeId: ShapeId | "auto" = "auto",
+  style: CapoStyle = "beginner",
+): TuningKeyPlan {
   const tuningId: TuningId = offset === 0 ? "standard" : "half-step";
   const tuning = tuningById(tuningId);
-  const choice = bestCapo(songPc, mode, offset);
+  // Same pick as the Wheel tab, so both tabs give the same answer for Standard.
+  const choice = activeShapePlan(songPc, mode, shapeId, style, offset);
   const shapePc = familyById(choice.shapeId).pc;
   const main = degreesFor(mode).filter((degree) => degree.bassInterval == null);
   const chords: TuningKeyChord[] = [];
@@ -335,8 +342,16 @@ function tuningPlan(tuning: Tuning, songPc: number, mode: Mode): TuningKeyPlan |
   };
 }
 
-export function plansForKey(songPc: number, mode: Mode): TuningKeyPlan[] {
-  const plans: TuningKeyPlan[] = [standardPlan(songPc, mode, 0), standardPlan(songPc, mode, -1)];
+export function plansForKey(
+  songPc: number,
+  mode: Mode,
+  shapeId: ShapeId | "auto" = "auto",
+  style: CapoStyle = "beginner",
+): TuningKeyPlan[] {
+  const plans: TuningKeyPlan[] = [
+    standardPlan(songPc, mode, 0, shapeId, style),
+    standardPlan(songPc, mode, -1, shapeId, style),
+  ];
   for (const tuning of TUNINGS) {
     if (uniformOffset(tuning) != null) continue;
     const plan = tuningPlan(tuning, songPc, mode);

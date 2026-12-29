@@ -15,6 +15,8 @@ type Props = {
   onPlay?: () => void;
   caption?: string;
   dotLabel?: DotLabel;
+  /** Second row with the notes the strings sound with the capo on. Off by default to keep diagrams simple. */
+  showCapoNotes?: boolean;
 };
 
 export function ChordDiagram({
@@ -27,6 +29,7 @@ export function ChordDiagram({
   onPlay,
   caption,
   dotLabel = "fingers",
+  showCapoNotes = false,
 }: Props) {
   const window = diagramWindow(voicing.frets);
   const width = size === "lg" ? 220 : 132;
@@ -35,9 +38,9 @@ export function ChordDiagram({
     openMidi.map((midi) => midi + capo),
     flats,
   );
-  const showSounds = capo > 0 && soundNames.join() !== tunedNames.join();
+  const showSounds = showCapoNotes && capo > 0 && soundNames.join() !== tunedNames.join();
   const labelH = showSounds ? 34 : 20;
-  const noteCaption = caption ?? (showSounds ? "Tuned notes, then the capo" : undefined);
+  const noteCaption = caption || undefined;
   const top = 26;
   const fretH = size === "lg" ? 28 : 18;
   const left = 22;

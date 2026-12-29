@@ -1,4 +1,4 @@
-const CACHE = "open-string-shell-v2";
+const CACHE = "open-string-shell-v3";
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 
 function sampleUrls() {
