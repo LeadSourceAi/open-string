@@ -4,6 +4,7 @@ import { useModal } from "@/components/use-modal";
 import { useStudio } from "@/components/studio-context";
 import { pitchNames } from "@/lib/music/fretboard";
 import { TUNINGS, resolveTuning } from "@/lib/music/tunings";
+import { tapHaptic } from "@/lib/native";
 
 export function TuningPicker({ onClose }: { onClose: () => void }) {
   const { studio, update } = useStudio();
@@ -11,6 +12,7 @@ export function TuningPicker({ onClose }: { onClose: () => void }) {
   const dialog = useModal(onClose);
 
   function choose(id: string) {
+    void tapHaptic();
     update({ tuningId: id, lockedString: null });
     onClose();
   }

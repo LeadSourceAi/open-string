@@ -1,3 +1,4 @@
+import { MAX_CUSTOM_TUNINGS, MAX_TUNING_NAME } from "../limits";
 import type { Voicing } from "./voicing";
 import { STANDARD_MIDI } from "./pitch";
 
@@ -249,7 +250,7 @@ export function tuningById(id: string): Tuning {
 export function parseCustomTunings(value: unknown): CustomTuning[] {
   if (!Array.isArray(value)) return [];
   const tunings: CustomTuning[] = [];
-  for (const entry of value.slice(0, 12)) {
+  for (const entry of value.slice(0, MAX_CUSTOM_TUNINGS)) {
     if (!entry || typeof entry !== "object") continue;
     const raw = entry as Partial<CustomTuning>;
     if (typeof raw.id !== "string" || typeof raw.name !== "string" || !raw.name.trim()) continue;
@@ -257,7 +258,7 @@ export function parseCustomTunings(value: unknown): CustomTuning[] {
     if (!Array.isArray(raw.midi) || raw.midi.length !== 6) continue;
     const midi = raw.midi.map(Number);
     if (midi.some((note) => !Number.isInteger(note) || note < 24 || note > 90)) continue;
-    tunings.push({ id: raw.id, name: raw.name.trim().slice(0, 40), midi });
+    tunings.push({ id: raw.id, name: raw.name.trim().slice(0, MAX_TUNING_NAME), midi });
   }
   return tunings;
 }

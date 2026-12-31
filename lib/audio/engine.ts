@@ -64,11 +64,6 @@ export function audioContext(): AudioContext {
   return context;
 }
 
-export async function unlockAudio(): Promise<void> {
-  const ctx = audioContext();
-  if (ctx.state === "suspended") await ctx.resume();
-}
-
 function loadSample(ctx: AudioContext, midi: number): Promise<AudioBuffer> {
   const cached = buffers.get(midi);
   if (cached) return cached;
@@ -166,6 +161,6 @@ export async function playReference(frequency: number): Promise<void> {
     const [note] = await prepare([frequency]);
     playBuffer(ctx, note.buffer, note.rate, ctx.currentTime + 0.01, 1.7);
   } catch {
-    /* A missing sample should not crash the tuner or chord sheet. */
+    /* A missing sample should not crash the tuner. */
   }
 }

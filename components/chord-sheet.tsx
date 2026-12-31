@@ -32,7 +32,6 @@ export function ChordDetail({
   preferStandardShapes,
   flats,
   onClose,
-  onUse,
   ringOpen = NO_RING,
   dotLabel = "fingers",
   voicingGoal = "easiest",
@@ -48,7 +47,6 @@ export function ChordDetail({
   preferStandardShapes: boolean;
   flats: boolean;
   onClose: () => void;
-  onUse?: (symbol: string) => void;
   ringOpen?: readonly number[];
   dotLabel?: DotLabel;
   voicingGoal?: VoicingGoal;
@@ -163,15 +161,6 @@ export function ChordDetail({
                     {difficultyOf(voicing.frets).label}
                     {voicing.hint ? ` · ${voicing.hint}` : ""}
                   </p>
-                  {onUse ? (
-                    <button
-                      type="button"
-                      className="mt-2 min-h-12 w-full rounded-2xl bg-emerald/15 text-sm font-semibold text-emerald"
-                      onClick={() => onUse(voicing.symbol)}
-                    >
-                      Use {voicing.symbol}
-                    </button>
-                  ) : null}
                 </section>
             ))}
           </div>
@@ -209,9 +198,4 @@ export function ChordDetail({
       </div>
     </div>
   );
-}
-
-export function useDetail() {
-  const [symbol, setSymbol] = useState<string | null>(null);
-  return { symbol, setSymbol };
 }

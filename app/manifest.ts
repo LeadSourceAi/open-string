@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Open String",
     short_name: "Open String",
-    description:
-      "Capo and chord wheels, alternative tunings, song transposition, and a precise guitar tuner.",
+    description: "Capo and chord wheels, alternative tunings, and a precise guitar tuner.",
     start_url: "/",
     scope: "/",
     display: "standalone",

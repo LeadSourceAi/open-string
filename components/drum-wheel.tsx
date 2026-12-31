@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { tapHaptic } from "@/lib/native";
 
 const ITEM = 44;
 
@@ -39,7 +40,10 @@ export function DrumWheel({ label, items, value, onChange, compact = false }: Pr
     if (!el || fromCode.current) return;
     const index = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / ITEM)));
     const id = items[index]?.id;
-    if (id && id !== value) onChange(id);
+    if (id && id !== value) {
+      void tapHaptic();
+      onChange(id);
+    }
   }
 
   return (
@@ -87,6 +91,7 @@ export function DrumWheel({ label, items, value, onChange, compact = false }: Pr
                 selected ? "text-[17px] font-semibold text-ink" : "text-sm text-muted"
               }`}
               onClick={() => {
+                void tapHaptic();
                 onChange(item.id);
                 const el = scroller.current;
                 const index = items.findIndex((entry) => entry.id === item.id);

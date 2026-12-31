@@ -43,11 +43,23 @@ const maskable = `
   </g>
 `;
 
+const splash = Buffer.from(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="2732" height="2732" viewBox="0 0 2732 2732">
+    <rect width="2732" height="2732" fill="#12100e"/>
+    <g transform="translate(854 854) scale(2)">
+      ${mark}
+    </g>
+  </svg>`,
+);
+
 await mkdir("public/icons", { recursive: true });
+await mkdir("resources", { recursive: true });
 await sharp(svg(mark)).resize(192, 192).png().toFile("public/icons/icon-192.png");
 await sharp(svg(mark)).resize(512, 512).png().toFile("public/icons/icon-512.png");
 await sharp(svg(maskable)).resize(512, 512).png().toFile("public/icons/icon-maskable-512.png");
 await sharp(svg(mark)).resize(180, 180).png().toFile("public/apple-touch-icon.png");
 await sharp(svg(mark)).resize(180, 180).png().toFile("app/apple-icon.png");
 await sharp(svg(mark)).resize(32, 32).png().toFile("app/icon.png");
+await sharp(svg(mark)).resize(1024, 1024).png({ compressionLevel: 9 }).toFile("resources/icon.png");
+await sharp(splash).png({ compressionLevel: 9 }).toFile("resources/splash.png");
 console.log("icons ready");

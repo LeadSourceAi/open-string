@@ -3,7 +3,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AboutSheet } from "@/components/about-sheet";
 import { HelperChat } from "@/components/helper-chat";
-import { SongsTab } from "@/components/songs-tab";
 import { useStudio } from "@/components/studio-context";
 import { TunerTab } from "@/components/tuner-tab";
 import { TuningPicker } from "@/components/tuning-picker";
@@ -12,6 +11,13 @@ import { Walkthrough } from "@/components/walkthrough";
 import { WheelTab } from "@/components/wheel-tab";
 import { getSampleStatus, subscribeSampleStatus } from "@/lib/audio/engine";
 import { resolveTuning } from "@/lib/music/tunings";
+import {
+  applyNativeChrome,
+  forgetRemovedSongData,
+  hideNativeSplash,
+  isNativeApp,
+  tapHaptic,
+} from "@/lib/native";
 import { readShare } from "@/lib/share";
 import { createId } from "@/lib/id";
 import type { Studio, TabId } from "@/lib/studio";
@@ -19,14 +25,15 @@ import type { Studio, TabId } from "@/lib/studio";
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: "wheel", label: "Wheel" },
   { id: "tunings", label: "Tunings" },
-  { id: "songs", label: "Songs" },
   { id: "tuner", label: "Tuner" },
 ];
 
 export function AppShell() {
   const { studio, update } = useStudio();
   const tuning = resolveTuning(studio.tuningId, studio.customTunings);
-  const showTip = useSyncExternalStore(subscribeNothing, iosSafariNeedsTip, () => false) && !studio.hideInstallTip;
+  const native = useSyncExternalStore(subscribeNothing, isNativeApp, () => false);
+  const showTip =
+    useSyncExternalStore(subscribeNothing, iosSafariNeedsTip, () => false) && !studio.hideInstallTip && !native;
   const sampleStatus = useSyncExternalStore(subscribeSampleStatus, getSampleStatus, () => "idle" as const);
   const [about, setAbout] = useState(false);
   const [ask, setAsk] = useState(false);
@@ -34,24 +41,33 @@ export function AppShell() {
   const ready = useSyncExternalStore(subscribeNothing, clientReady, serverNotReady);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
+    forgetRemovedSongData();
+    void hideNativeSplash();
+    if (!isNativeApp() && "serviceWorker" in navigator) {
       void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    if (isNativeApp() && "serviceWorker" in navigator) {
+      void navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((reg) => void reg.unregister());
+      });
     }
     const shared = readShare(window.location.search);
     if (!shared) return;
     const patch: Partial<Studio> = {};
     if (shared.songPc != null) patch.songPc = shared.songPc;
     if (shared.mode) patch.mode = shared.mode;
+    if (shared.shapeId === "G" || shared.shapeId === "C" || shared.shapeId === "D" || shared.shapeId === "E" || shared.shapeId === "A" || shared.shapeId === "B" || shared.shapeId === "auto") {
+      patch.shapeId = shared.shapeId;
+    }
     if (shared.tuningId && !shared.notes) patch.tuningId = shared.tuningId;
     if (shared.notes) {
       const id = createId();
       patch.customTunings = [
-        { id, name: (shared.title || "Shared tuning").slice(0, 40), midi: shared.notes },
+        { id, name: "Shared tuning", midi: shared.notes },
         ...studio.customTunings,
       ].slice(0, 12);
       patch.tuningId = `custom:${id}`;
     }
-    if (shared.chords || shared.title) patch.tab = "songs";
     if (Object.keys(patch).length > 0) update(patch);
     // Apply a shared link once, after the saved studio has loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,6 +81,7 @@ export function AppShell() {
       document.documentElement.dataset.theme = dark ? "dark" : "light";
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#12100e" : "#f6f1ea");
+      void applyNativeChrome(dark);
     };
     apply();
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -78,20 +95,23 @@ export function AppShell() {
         className="nav-bar pb-safe fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur-xl md:static md:flex md:h-dvh md:flex-col md:justify-between md:border-t-0 md:border-r md:bg-transparent md:px-3 md:py-6"
         aria-label="Open String"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-4 md:mx-0 md:flex md:max-w-none md:flex-1 md:flex-col md:justify-center md:gap-1">
+        <div className="mx-auto grid max-w-lg grid-cols-3 md:mx-0 md:flex md:max-w-none md:flex-1 md:flex-col md:justify-center md:gap-1">
           {TABS.map((tab) => {
             const selected = studio.tab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => update({ tab: tab.id })}
+                onClick={() => {
+                  void tapHaptic();
+                  update({ tab: tab.id });
+                }}
                 aria-current={selected ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-tight whitespace-nowrap ${
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold tracking-tight whitespace-nowrap ${
                   selected ? "text-amber" : "text-muted"
                 }`}
               >
-                <span className={`flex h-7 w-11 items-center justify-center rounded-full ${selected ? "bg-amber/15" : ""}`}>
+                <span className={`flex h-7 w-12 items-center justify-center rounded-full ${selected ? "bg-amber/15" : ""}`}>
                   <TabIcon id={tab.id} />
                 </span>
                 {tab.label}
@@ -161,9 +181,6 @@ export function AppShell() {
             <TuningsTab />
           </div>
         ) : null}
-        <div hidden={studio.tab !== "songs"} className={studio.tab === "songs" ? "tab-enter" : undefined}>
-          <SongsTab />
-        </div>
         {studio.tab === "tuner" ? (
           <div className="tab-enter">
             <TunerTab />
@@ -262,15 +279,6 @@ function TabIcon({ id }: { id: TabId }) {
     return (
       <svg viewBox="0 0 24 24" className={common} aria-hidden>
         <path d="M5 19V7M9 19V5M15 19V8M19 19V6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (id === "songs") {
-    return (
-      <svg viewBox="0 0 24 24" className={common} aria-hidden>
-        <path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <circle cx="7" cy="18" r="2.2" fill="currentColor" />
-        <circle cx="17" cy="16" r="2.2" fill="currentColor" />
       </svg>
     );
   }

@@ -9,16 +9,16 @@ import {
 } from "./music/capo";
 import { parseChordSymbol, transposeChordSymbol } from "./music/chord";
 import { identifyFrets, layFingers, searchVoicings } from "./music/fretboard";
+import { describeKey } from "./music/key";
 import { FLAT_NAMES, type Mode, mod12, nameToPc, SHARP_NAMES, tonicName } from "./music/pitch";
 import { TUNINGS, type Tuning } from "./music/tunings";
 import { primaryStandardVoicing, type Voicing } from "./music/voicing";
-import { collectChords, describeKey, parseChordSheet } from "./songs/parse";
 
 export const HELPER_SUGGESTIONS = [
   "Capo 3 with G shapes?",
   "Easier way to play F",
   "What key is G C D Em?",
-  "No capo — song is capo 3 G C",
+  "No capo — capo 3 G C",
   "Chords in D minor",
   "How do I tune to Drop D?",
 ];
@@ -35,8 +35,7 @@ export type HelperDiagram = {
 
 export type HelperAction =
   | { kind: "wheel"; label: string; songPc: number; mode: Mode; shapeId: ShapeId | "auto" }
-  | { kind: "tuner"; label: string; tuningId: string }
-  | { kind: "song"; label: string; title: string; sheet: string; keyPc: number; mode: Mode; capo: number; shapeId: ShapeId | "off" };
+  | { kind: "tuner"; label: string; tuningId: string };
 
 export type HelperAnswer = {
   title: string;
@@ -139,6 +138,10 @@ function tuningIdFrom(text: string): string | null {
     if (pattern.test(text)) return id;
   }
   return null;
+}
+
+function parsedChords(symbols: string[]) {
+  return symbols.map((symbol) => parseChordSymbol(symbol)).filter((chord) => chord != null);
 }
 
 export function answerQuestion(raw: string, context: HelperContext): HelperAnswer {
@@ -316,18 +319,7 @@ function noCapoAnswer(capo: number, chords: string[], context: HelperContext): H
     body: `Capo ${capo} makes ${chords.join(" ")} sound as ${concert.join(" ")}. Play ${concert.join(" ")} with no capo.`,
     lines,
     diagrams: diagramsFor(concert, context, 0),
-    actions: [
-      {
-        kind: "song",
-        label: "Add to song",
-        title: "No capo",
-        sheet: concert.join(" "),
-        keyPc: nameToPc(rootName(concert[0] ?? "C")) ?? 0,
-        mode: "major",
-        capo: 0,
-        shapeId: "off",
-      },
-    ],
+    actions: [],
     suggestions: ["What key is " + concert.join(" ") + "?"],
   };
 }
@@ -371,8 +363,7 @@ function easierAnswer(symbol: string, context: HelperContext): HelperAnswer {
 }
 
 function keyAnswer(chords: string[]): HelperAnswer {
-  const parsed = collectChords(parseChordSheet(chords.join(" "))).map((chord) => chord.parsed);
-  const found = describeKey(parsed);
+  const found = describeKey(parsedChords(chords));
   const name = tonicName(found.mode, found.pc);
   const full = found.mode === "major" ? `${name} major` : `${name} minor`;
   return {
@@ -409,7 +400,7 @@ function diatonicAnswer(songPc: number, mode: Mode, sevenths: boolean): HelperAn
 }
 
 function transposeAnswer(chords: string[], targetPc: number, mode: Mode, context: HelperContext): HelperAnswer {
-  const from = describeKey(collectChords(parseChordSheet(chords.join(" "))).map((chord) => chord.parsed));
+  const from = describeKey(parsedChords(chords));
   const steps = mod12(targetPc - from.pc);
   const moved = chords.map((symbol) => transposeChordSymbol(symbol, steps, mode, targetPc));
   const plan = recommendCapo(targetPc, mode, context.style)[0]!;
@@ -419,19 +410,7 @@ function transposeAnswer(chords: string[], targetPc: number, mode: Mode, context
     body: `${chords.join(" ")} becomes ${moved.join(" ")}. ${performanceLine(name, plan.label, plan.capo)} ${plan.reason}`,
     lines: [performanceLine(name, plan.label, plan.capo)],
     diagrams: diagramsFor(moved.slice(0, 4), context, 0),
-    actions: [
-      { kind: "wheel", label: "Show on Wheel", songPc: targetPc, mode, shapeId: plan.shapeId },
-      {
-        kind: "song",
-        label: "Add to song",
-        title: `${name} ${mode}`,
-        sheet: moved.join(" "),
-        keyPc: targetPc,
-        mode,
-        capo: plan.capo,
-        shapeId: plan.shapeId,
-      },
-    ],
+    actions: [{ kind: "wheel", label: "Show on Wheel", songPc: targetPc, mode, shapeId: plan.shapeId }],
     suggestions: [],
   };
 }
@@ -449,7 +428,7 @@ function shapeCapoAnswer(shapeId: ShapeId, mode: Mode, capo: number, context: He
     lines: [performanceLine(name, family.label, capo)],
     diagrams: main.map((chord) => shapeDiagram(chord.played, chord.sounding, capo)),
     actions: [{ kind: "wheel", label: "Show on Wheel", songPc, mode, shapeId }],
-    suggestions: [`No capo — song is capo ${capo} ${main.map((chord) => chord.played).slice(0, 2).join(" ")}`],
+    suggestions: [`No capo — capo ${capo} ${main.map((chord) => chord.played).slice(0, 2).join(" ")}`],
   };
 }
 
@@ -466,7 +445,7 @@ function soundingChordsAnswer(capo: number, chords: string[]): HelperAnswer {
     lines,
     diagrams: chords.map((symbol, index) => shapeDiagram(symbol, concert[index] ?? symbol, capo)),
     actions: [],
-    suggestions: [`No capo — song is capo ${capo} ${chords.join(" ")}`],
+    suggestions: [`No capo — capo ${capo} ${chords.join(" ")}`],
   };
 }
 

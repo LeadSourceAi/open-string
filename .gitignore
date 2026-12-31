@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Capacitor native build products. The ios/ project itself is committed.
+ios/App/Pods
+ios/App/App/public
+ios/App/public
+ios/capacitor-cordova-ios-plugins
+ios/App/App.xcworkspace/xcuserdata
+ios/App/App.xcodeproj/xcuserdata
+ios/DerivedData

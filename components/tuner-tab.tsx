@@ -9,6 +9,7 @@ import { yinPitch } from "@/lib/audio/yin";
 import { centsBetween, freqToNearestMidi, midiLabel, midiToFreq, midiToSpelled, SHARP_NAMES } from "@/lib/music/pitch";
 import { TUNINGS, resolveTuning } from "@/lib/music/tunings";
 import { capoEffectLine } from "@/lib/music/fretboard";
+import { isNativeApp, keepAwake, successHaptic } from "@/lib/native";
 
 export function TunerTab() {
   const { studio, update } = useStudio();
@@ -23,6 +24,7 @@ export function TunerTab() {
   const targetsRef = useRef(targets);
   const guidedRef = useRef(studio.tunerMode === "guided");
   const lockRef = useRef(studio.lockedString);
+  const wasInTune = useRef(false);
 
   useEffect(() => {
     targetsRef.current = targets;
@@ -31,7 +33,13 @@ export function TunerTab() {
   }, [studio.lockedString, studio.tunerMode, targets]);
 
   useEffect(() => {
-    if (!running || !("wakeLock" in navigator)) return;
+    if (!running) return;
+    void keepAwake(true);
+    if (!("wakeLock" in navigator)) {
+      return () => {
+        void keepAwake(false);
+      };
+    }
     let lock: WakeLockSentinel | null = null;
     let stopped = false;
     void navigator.wakeLock
@@ -44,6 +52,7 @@ export function TunerTab() {
     return () => {
       stopped = true;
       void lock?.release();
+      void keepAwake(false);
     };
   }, [running]);
 
@@ -141,6 +150,11 @@ export function TunerTab() {
     !guided && pitch ? midiToFreq(freqToNearestMidi(pitch, a4), a4) : targets[stringIndex >= 0 ? stringIndex : 0];
   const cents = pitch ? centsBetween(pitch, targetFreq) : null;
   const inTune = cents != null && Math.abs(cents) <= 3 && live;
+
+  useEffect(() => {
+    if (inTune && !wasInTune.current) void successHaptic();
+    wasInTune.current = inTune;
+  }, [inTune]);
 
   const chromatic = pitch ? midiToSpelled(freqToNearestMidi(pitch), false) : null;
   const note = !guided
@@ -288,9 +302,13 @@ export function TunerTab() {
 function micMessage(error: unknown): string {
   const name = error instanceof DOMException ? error.name : "";
   if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "Microphone access was denied. On iPhone, allow the mic for Safari, then tap Start tuner again.";
+    return isNativeApp()
+      ? "Microphone access was denied. Open Settings → Open String → Microphone, then tap Start tuner again."
+      : "Microphone access was denied. On iPhone, allow the mic for Safari, then tap Start tuner again.";
   }
   if (name === "NotFoundError") return "No microphone was found on this device.";
   if (name === "SecurityError") return "The tuner needs a secure page. Use HTTPS, or localhost while developing.";
-    return "The microphone could not start. On iPhone, open Settings → Safari → Microphone and allow this site, then tap Start tuner again.";
+  return isNativeApp()
+    ? "The microphone could not start. Open Settings → Open String → Microphone, then tap Start tuner again."
+    : "The microphone could not start. On iPhone, open Settings → Safari → Microphone and allow this site, then tap Start tuner again.";
 }

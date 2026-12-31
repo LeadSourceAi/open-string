@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces } from "next/font/google";
 import Script from "next/script";
+import { CONTENT_SECURITY_POLICY_META } from "@/lib/security-headers";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -28,7 +29,7 @@ try {
 export const metadata: Metadata = {
   title: "Open String",
   description:
-    "Open String is a tactile guitar studio for capo and chord shapes, alternative tunings, song transposition, and a precise tuner.",
+    "Open String is a tactile guitar studio for capo and chord shapes, alternative tunings, and a precise tuner.",
   applicationName: "Open String",
   appleWebApp: {
     capable: true,
@@ -58,6 +59,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${fraunces.variable} h-full antialiased`} data-theme="dark" suppressHydrationWarning>
+      <head>
+        <meta httpEquiv="Content-Security-Policy" content={CONTENT_SECURITY_POLICY_META} />
+      </head>
       <body className="min-h-dvh">
         <Script id="open-string-theme" strategy="beforeInteractive">
           {themeBoot}

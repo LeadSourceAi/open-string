@@ -83,22 +83,7 @@ export function HelperChat({ onClose }: { onClose: () => void }) {
     if (action.kind === "tuner") {
       update({ tab: "tuner", tuningId: action.tuningId, lockedString: null });
       onClose();
-      return;
     }
-    localStorage.setItem(
-      "open-string:helper-song",
-      JSON.stringify({
-        title: action.title,
-        sheet: action.sheet,
-        keyPc: action.keyPc,
-        mode: action.mode,
-        capo: action.capo,
-        shapeId: action.shapeId,
-      }),
-    );
-    window.dispatchEvent(new Event("open-string-helper-song"));
-    update({ tab: "songs", songPc: action.keyPc, mode: action.mode });
-    onClose();
   }
 
   const follow = messages.at(-1)?.answer?.suggestions ?? [];

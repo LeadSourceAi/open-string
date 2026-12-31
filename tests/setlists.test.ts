@@ -17,14 +17,13 @@ describe("studio persistence", () => {
     expect(studio.vibe).toBe("open");
     expect(studio.theme).toBe("system");
     expect(studio.walkthroughSeen).toBe(false);
-    expect(studio.savedSongs).toHaveLength(1);
-    expect(studio.savedSongs[0]?.title).toBe("Grace");
+    expect("savedSongs" in studio).toBe(false);
   });
 
-  it("drops a removed Sets tab without touching saved songs", () => {
+  it("drops removed tabs without crashing on leftover song data", () => {
     const studio = parseStudio(
       JSON.stringify({
-        tab: "sets",
+        tab: "songs",
         theme: "light",
         walkthroughSeen: true,
         setlists: [{ id: "friday", name: "Friday", items: [] }],
@@ -33,7 +32,7 @@ describe("studio persistence", () => {
     );
     expect(studio.tab).toBe("wheel");
     expect(studio.theme).toBe("light");
-    expect(studio.savedSongs.map((song) => song.title)).toEqual(["Kept"]);
     expect("setlists" in studio).toBe(false);
+    expect("savedSongs" in studio).toBe(false);
   });
 });
