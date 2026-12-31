@@ -31,7 +31,10 @@ import {
 } from "@/lib/spotify/client";
 import type { Mode } from "@/lib/music/pitch";
 import { resolveTuning, uniformOffset } from "@/lib/music/tunings";
-import { sharePath } from "@/lib/share";
+import { readShare, sharePath } from "@/lib/share";
+import { createId } from "@/lib/id";
+import { MAX_SONG_SHEET } from "@/lib/limits";
+import { useModal } from "@/components/use-modal";
 import type { SavedSong } from "@/lib/studio";
 
 type Draft = {
@@ -64,6 +67,16 @@ export function SongsTab() {
   const tuning = resolveTuning(studio.tuningId, studio.customTunings);
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<Draft>({ ...EMPTY, keyPc: studio.songPc, mode: studio.mode });
+  const shareSearch = useSyncExternalStore(
+    () => () => {},
+    () => window.location.search,
+    () => "",
+  );
+  const [appliedShare, setAppliedShare] = useState("");
+  if (shareSearch && shareSearch !== appliedShare) {
+    setAppliedShare(shareSearch);
+    setDraft((current) => draftFromShare(current, shareSearch));
+  }
   const [showShapes, setShowShapes] = useState(true);
   const [link, setLink] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -87,15 +100,25 @@ export function SongsTab() {
       if (!raw) return;
       localStorage.removeItem("open-string:helper-song");
       try {
-        const song = JSON.parse(raw) as { title?: string; sheet?: string; keyPc?: number; mode?: Mode; capo?: number; shapeId?: ShapeId | "off" };
+        const song = JSON.parse(raw) as {
+          title?: string;
+          sheet?: string;
+          keyPc?: number;
+          mode?: Mode;
+          capo?: number;
+          shapeId?: ShapeId | "off";
+        };
+        if (!song || typeof song !== "object") return;
+        const keyPc = Number(song.keyPc);
+        const capo = Number(song.capo);
         setDraft({
-          title: song.title || "From Ask",
+          title: typeof song.title === "string" && song.title.trim() ? song.title.slice(0, 120) : "From Ask",
           artist: "",
-          keyPc: typeof song.keyPc === "number" ? song.keyPc : studio.songPc,
+          keyPc: Number.isInteger(keyPc) && keyPc >= 0 && keyPc <= 11 ? keyPc : studio.songPc,
           mode: song.mode === "minor" ? "minor" : "major",
-          sheet: song.sheet || "",
-          capo: typeof song.capo === "number" ? song.capo : 0,
-          shapeId: song.shapeId || "off",
+          sheet: typeof song.sheet === "string" ? song.sheet.slice(0, MAX_SONG_SHEET) : "",
+          capo: Number.isInteger(capo) && capo >= 0 && capo <= 12 ? capo : 0,
+          shapeId: song.shapeId === "off" || song.shapeId === "G" || song.shapeId === "C" || song.shapeId === "D" || song.shapeId === "E" || song.shapeId === "A" || song.shapeId === "B" ? song.shapeId : "off",
           swaps: {},
         });
         setMessage("Loaded from Ask. The chart is the concert chords.");
@@ -118,7 +141,8 @@ export function SongsTab() {
     next.searchParams.delete("code");
     next.searchParams.delete("state");
     next.searchParams.delete("error");
-    window.history.replaceState({}, "", `${next.pathname}${next.search}`);
+    next.searchParams.delete("error_description");
+    window.history.replaceState({}, "", `${next.pathname}${next.search}${next.hash}`);
     if (!code) {
       setSpotifyStatus("Spotify login was cancelled.");
       return;
@@ -167,7 +191,7 @@ export function SongsTab() {
       return;
     }
     const song: SavedSong = {
-      id: `${Date.now()}`,
+      id: createId(),
       title: draft.title.trim(),
       artist: draft.artist.trim(),
       keyPc: draft.keyPc,
@@ -575,7 +599,7 @@ export function SongsTab() {
             </div>
             <textarea
               value={draft.sheet}
-              onChange={(event) => setDraft({ ...draft, sheet: event.target.value, swaps: {} })}
+              onChange={(event) => setDraft({ ...draft, sheet: event.target.value.slice(0, MAX_SONG_SHEET), swaps: {} })}
               placeholder={"Paste the chords here\n\n[Verse]\nG        D/F#     Em       Cadd9\n[G]Amazing [D]grace"}
               className="mt-2 min-h-36 w-full rounded-2xl bg-raised px-3 py-3 text-sm leading-6"
             />
@@ -599,7 +623,7 @@ export function SongsTab() {
               <button type="button" onClick={save} className="min-h-11 rounded-full border border-ink/15 px-3 text-xs font-semibold">
                 Save song
               </button>
-              <a href={ug} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-amber">
+              <a href={ug} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold text-amber">
                 Find chords on Ultimate Guitar
               </a>
             </div>
@@ -631,52 +655,11 @@ export function SongsTab() {
       ) : null}
 
       {SPOTIFY_LOGIN && settings ? (
-        <div className="fixed inset-0 z-40 flex items-end bg-black/50 md:items-center md:justify-center">
-          <div className="pb-safe max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-raised p-5 md:max-w-md md:rounded-3xl">
-            <h2 className="font-display text-3xl">Connect Spotify</h2>
-            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted">
-              <li>Open the Spotify developer dashboard and create an app.</li>
-              <li>
-                Add this exact Redirect URI:
-                <button
-                  type="button"
-                  className="mt-1 block w-full rounded-xl bg-ink/8 px-3 py-2 text-left text-xs text-amber"
-                  onClick={() => void navigator.clipboard.writeText(origin ? `${origin}/` : redirectUri())}
-                >
-                  {origin ? `${origin}/` : "Loading redirect URI…"} · tap to copy
-                </button>
-              </li>
-              <li>Paste the Client ID here. It stays in local storage on this device. No client secret is used.</li>
-            </ol>
-            <input
-              value={studio.spotifyClientId}
-              onChange={(event) => update({ spotifyClientId: event.target.value.trim() })}
-              placeholder="Spotify Client ID"
-              className="mt-4 min-h-12 w-full rounded-2xl bg-ink/8 px-3 text-sm"
-              autoCapitalize="off"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" className="min-h-12 rounded-2xl border border-ink/10" onClick={() => setSettings(false)}>
-                Close
-              </button>
-              <button
-                type="button"
-                className="min-h-12 rounded-2xl bg-emerald font-semibold text-bg"
-                onClick={() => {
-                  if (!/^[A-Za-z0-9]{16,64}$/.test(studio.spotifyClientId)) {
-                    setMessage("Paste the Client ID from your Spotify app first.");
-                    return;
-                  }
-                  void beginSpotifyLogin(studio.spotifyClientId);
-                }}
-              >
-                Connect
-              </button>
-            </div>
-          </div>
-        </div>
+        <SpotifySettings
+          origin={origin}
+          onClose={() => setSettings(false)}
+          onNeedClientId={() => setMessage("Paste the Client ID from your Spotify app first.")}
+        />
       ) : null}
 
       {hasSong ? (
@@ -771,5 +754,100 @@ function ChordPill({ label, onClick }: { label: string; onClick: () => void }) {
     <button type="button" onClick={onClick} className="mx-0.5 inline-flex min-h-11 items-center rounded-full bg-amber/15 px-3 text-sm font-semibold text-amber">
       {label}
     </button>
+  );
+}
+
+function draftFromShare(base: Draft, search: string): Draft {
+  const shared = readShare(search);
+  if (!shared?.chords && !shared?.title) return base;
+  const shapeId =
+    shared.shapeId === "off" ||
+    shared.shapeId === "G" ||
+    shared.shapeId === "C" ||
+    shared.shapeId === "D" ||
+    shared.shapeId === "E" ||
+    shared.shapeId === "A" ||
+    shared.shapeId === "B"
+      ? shared.shapeId
+      : base.shapeId;
+  return {
+    ...base,
+    title: shared.title || base.title,
+    sheet: shared.chords || base.sheet,
+    keyPc: shared.songPc ?? base.keyPc,
+    mode: shared.mode ?? base.mode,
+    capo: shared.capo ?? base.capo,
+    shapeId,
+    swaps: {},
+  };
+}
+
+function SpotifySettings({
+  origin,
+  onClose,
+  onNeedClientId,
+}: {
+  origin: string;
+  onClose: () => void;
+  onNeedClientId: () => void;
+}) {
+  const { studio, update } = useStudio();
+  const dialog = useModal(onClose);
+  return (
+    <div className="fixed inset-0 z-40 flex items-end bg-black/50 md:items-center md:justify-center" onClick={onClose}>
+      <div
+        ref={dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="spotify-settings-title"
+        className="pb-safe max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl bg-raised p-5 md:max-w-md md:rounded-3xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id="spotify-settings-title" className="font-display text-3xl">
+          Connect Spotify
+        </h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted">
+          <li>Open the Spotify developer dashboard and create an app.</li>
+          <li>
+            Add this exact Redirect URI:
+            <button
+              type="button"
+              className="mt-1 block w-full rounded-xl bg-ink/8 px-3 py-2 text-left text-xs text-amber"
+              onClick={() => void navigator.clipboard.writeText(origin ? `${origin}/` : redirectUri())}
+            >
+              {origin ? `${origin}/` : "Loading redirect URI…"} · tap to copy
+            </button>
+          </li>
+          <li>Paste the Client ID here. It stays in local storage on this device. No client secret is used.</li>
+        </ol>
+        <input
+          value={studio.spotifyClientId}
+          onChange={(event) => update({ spotifyClientId: event.target.value.trim().slice(0, 64) })}
+          placeholder="Spotify Client ID"
+          className="mt-4 min-h-12 w-full rounded-2xl bg-ink/8 px-3 text-sm"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+        />
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button type="button" className="min-h-12 rounded-2xl border border-ink/10" onClick={onClose}>
+            Close
+          </button>
+          <button
+            type="button"
+            className="min-h-12 rounded-2xl bg-emerald font-semibold text-bg"
+            onClick={() => {
+              if (!/^[A-Za-z0-9]{16,64}$/.test(studio.spotifyClientId)) {
+                onNeedClientId();
+                return;
+              }
+              void beginSpotifyLogin(studio.spotifyClientId);
+            }}
+          >
+            Connect
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -25,7 +25,7 @@ export function CustomTuningPanel() {
   );
 
   function save() {
-    const trimmed = name.trim();
+    const trimmed = name.trim().slice(0, 40);
     if (!trimmed) return;
     const id = createId();
     update({
@@ -105,7 +105,7 @@ export function CustomTuningPanel() {
               Name
               <input
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => setName(event.target.value.slice(0, 40))}
                 className="mt-1 min-h-12 w-full rounded-2xl bg-bg px-3 text-base text-ink"
               />
             </label>

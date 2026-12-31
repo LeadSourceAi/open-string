@@ -6,20 +6,23 @@ import { audioContext } from "@/lib/audio/engine";
 export function PracticePanel({ chords }: { chords: string[] }) {
   const [tempo, setTempo] = useState(80);
   const [running, setRunning] = useState(false);
-  const [countIn, setCountIn] = useState(true);
+  const countIn = true;
   const [beat, setBeat] = useState(0);
   const [index, setIndex] = useState(0);
   const [loopStart, setLoopStart] = useState(0);
-  const [loopEnd, setLoopEnd] = useState(Math.max(0, chords.length - 1));
+  const [loopEndState, setLoopEnd] = useState(Math.max(0, chords.length - 1));
+  const [seenLength, setSeenLength] = useState(chords.length);
+  const maxIndex = Math.max(0, chords.length - 1);
+  if (seenLength !== chords.length) {
+    setSeenLength(chords.length);
+    setIndex(0);
+    setLoopEnd(maxIndex);
+  }
+  const loopEnd = Math.min(loopEndState, maxIndex);
+  const currentIndex = Math.min(index, maxIndex);
   const beatRef = useRef(0);
   const indexRef = useRef(0);
   const counting = useRef(countIn);
-
-  useEffect(() => {
-    setLoopEnd(Math.max(0, chords.length - 1));
-    setIndex(0);
-    indexRef.current = 0;
-  }, [chords.length]);
 
   useEffect(() => {
     if (!running || chords.length === 0) return;
@@ -61,8 +64,8 @@ export function PracticePanel({ chords }: { chords: string[] }) {
     return () => window.clearInterval(timer);
   }, [running, tempo, chords.length, countIn, loopStart, loopEnd]);
 
-  const current = chords[index] ?? "—";
-  const next = chords[index + 1] ?? chords[Math.min(loopStart, loopEnd)] ?? "—";
+  const current = chords[currentIndex] ?? "—";
+  const next = chords[currentIndex + 1] ?? chords[Math.min(loopStart, loopEnd)] ?? "—";
 
   return (
     <div className="mt-4">

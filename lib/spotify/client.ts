@@ -1,4 +1,6 @@
-import { normalizeSpotifyTrackUrl } from "./url";
+import { normalizeSpotifyTrackUrl, isSpotifyImageUrl, isSpotifyPlaylistId, isSpotifyTrackId } from "./url";
+import { isPkceVerifier, statesMatch } from "./pkce";
+import { isSpotifyClientId, parseSpotifyTokens, type SpotifyTokens } from "./tokens";
 
 const TOKEN_KEY = "open-string:spotify-tokens";
 const SPOTIFY_EVENT = "open-string-spotify";
@@ -12,8 +14,6 @@ const SCOPES = [
   "playlist-read-private",
   "playlist-read-collaborative",
 ].join(" ");
-
-type Tokens = { accessToken: string; refreshToken: string; expiresAt: number };
 
 export type SpotifyTrack = {
   id: string;
@@ -29,21 +29,18 @@ function base64url(bytes: Uint8Array): string {
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
-function readTokens(): Tokens | null {
-  const raw = localStorage.getItem(TOKEN_KEY);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Tokens;
-    if (!parsed.accessToken || !parsed.refreshToken) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
+function readTokens(): SpotifyTokens | null {
+  return parseSpotifyTokens(localStorage.getItem(TOKEN_KEY));
 }
 
-function writeTokens(tokens: Tokens) {
+function writeTokens(tokens: SpotifyTokens) {
   localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
   window.dispatchEvent(new Event(SPOTIFY_EVENT));
+}
+
+function clearPkce() {
+  sessionStorage.removeItem(VERIFIER_KEY);
+  sessionStorage.removeItem(STATE_KEY);
 }
 
 export function subscribeSpotify(onChange: () => void) {
@@ -60,7 +57,7 @@ export function spotifyStatus(): string {
 }
 
 export function setSpotifyStatus(message: string) {
-  sessionStorage.setItem(SPOTIFY_STATUS_KEY, message);
+  sessionStorage.setItem(SPOTIFY_STATUS_KEY, message.slice(0, 240));
   window.dispatchEvent(new Event(SPOTIFY_EVENT));
 }
 
@@ -70,6 +67,8 @@ export function spotifyConnected(): boolean {
 
 export function disconnectSpotify() {
   localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(SPOTIFY_STATUS_KEY);
+  clearPkce();
   window.dispatchEvent(new Event(SPOTIFY_EVENT));
 }
 
@@ -78,6 +77,9 @@ export function redirectUri(): string {
 }
 
 export async function beginSpotifyLogin(clientId: string): Promise<void> {
+  if (!isSpotifyClientId(clientId)) {
+    throw new Error("Paste the Client ID from your Spotify app first.");
+  }
   const bytes = new Uint8Array(64);
   crypto.getRandomValues(bytes);
   const verifier = base64url(bytes);
@@ -115,23 +117,33 @@ async function postToken(body: Record<string, string>) {
 export async function completeSpotifyLogin(code: string, clientId: string, state: string | null): Promise<void> {
   const expected = sessionStorage.getItem(STATE_KEY);
   const verifier = sessionStorage.getItem(VERIFIER_KEY);
-  if (!verifier || !expected || expected !== state) {
-    throw new Error("This Spotify login didn't match the one Open String started. Connect again.");
+  try {
+    if (!verifier || !isPkceVerifier(verifier) || !statesMatch(expected, state)) {
+      throw new Error("This Spotify login didn't match the one Open String started. Connect again.");
+    }
+    if (!isSpotifyClientId(clientId) || !code || code.length > 512) {
+      throw new Error("The Spotify login details were incomplete.");
+    }
+    const json = await postToken({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri(),
+      client_id: clientId,
+      code_verifier: verifier,
+    });
+    const previous = readTokens();
+    const refreshToken = json.refresh_token || previous?.refreshToken || "";
+    if (!refreshToken) {
+      throw new Error("Spotify did not return a token. Check the Client ID and redirect URI.");
+    }
+    writeTokens({
+      accessToken: json.access_token!,
+      refreshToken,
+      expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000,
+    });
+  } finally {
+    clearPkce();
   }
-  const json = await postToken({
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: redirectUri(),
-    client_id: clientId,
-    code_verifier: verifier,
-  });
-  writeTokens({
-    accessToken: json.access_token!,
-    refreshToken: json.refresh_token ?? readTokens()?.refreshToken ?? "",
-    expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000,
-  });
-  sessionStorage.removeItem(VERIFIER_KEY);
-  sessionStorage.removeItem(STATE_KEY);
 }
 
 async function accessToken(clientId: string): Promise<string> {
@@ -143,7 +155,7 @@ async function accessToken(clientId: string): Promise<string> {
     refresh_token: tokens.refreshToken,
     client_id: clientId,
   });
-  const next: Tokens = {
+  const next: SpotifyTokens = {
     accessToken: json.access_token!,
     refreshToken: json.refresh_token ?? tokens.refreshToken,
     expiresAt: Date.now() + (json.expires_in ?? 3600) * 1000,
@@ -159,6 +171,10 @@ async function api(clientId: string, path: string): Promise<Response> {
   });
 }
 
+function safeImage(url: string | undefined): string {
+  return url && isSpotifyImageUrl(url) ? url : "";
+}
+
 function trackFrom(item: {
   id?: string;
   name?: string;
@@ -166,13 +182,14 @@ function trackFrom(item: {
   album?: { images?: Array<{ url?: string }> };
   external_urls?: { spotify?: string };
 } | null): SpotifyTrack | null {
-  if (!item?.id || !item.name) return null;
+  if (!item?.id || !item.name || !isSpotifyTrackId(item.id)) return null;
+  const linked = item.external_urls?.spotify ? normalizeSpotifyTrackUrl(item.external_urls.spotify) : null;
   return {
     id: item.id,
-    name: item.name,
-    artist: item.artists?.map((artist) => artist.name).filter(Boolean).join(", ") || "Unknown artist",
-    image: item.album?.images?.[0]?.url ?? "",
-    url: item.external_urls?.spotify ?? `https://open.spotify.com/track/${item.id}`,
+    name: item.name.slice(0, 200),
+    artist: item.artists?.map((artist) => artist.name).filter(Boolean).join(", ").slice(0, 200) || "Unknown artist",
+    image: safeImage(item.album?.images?.[0]?.url),
+    url: linked ?? `https://open.spotify.com/track/${item.id}`,
   };
 }
 
@@ -198,11 +215,12 @@ export async function myPlaylists(clientId: string): Promise<Array<{ id: string;
     items?: Array<{ id?: string; name?: string; images?: Array<{ url?: string }> }>;
   };
   return (json.items ?? [])
-    .filter((item) => item.id && item.name)
-    .map((item) => ({ id: item.id!, name: item.name!, image: item.images?.[0]?.url ?? "" }));
+    .filter((item) => item.id && item.name && isSpotifyPlaylistId(item.id))
+    .map((item) => ({ id: item.id!, name: item.name!.slice(0, 120), image: safeImage(item.images?.[0]?.url) }));
 }
 
 export async function playlistTracks(clientId: string, playlistId: string): Promise<SpotifyTrack[]> {
+  if (!isSpotifyPlaylistId(playlistId)) throw new Error("Couldn't open that playlist.");
   const response = await api(clientId, `/playlists/${playlistId}/tracks?limit=30`);
   if (!response.ok) throw new Error("Couldn't open that playlist.");
   const json = (await response.json()) as { items?: Array<{ track?: Parameters<typeof trackFrom>[0] }> };
@@ -215,5 +233,9 @@ export async function lookupOembed(input: string): Promise<{ title: string; arti
   const response = await fetch(`/api/spotify-oembed?url=${encodeURIComponent(url)}`);
   const json = (await response.json()) as { title?: string; artist?: string; thumbnail?: string; error?: string };
   if (!response.ok) throw new Error(json.error || "That link didn't resolve.");
-  return { title: json.title ?? "", artist: json.artist ?? "", thumbnail: json.thumbnail ?? "" };
+  return {
+    title: json.title ?? "",
+    artist: json.artist ?? "",
+    thumbnail: json.thumbnail && isSpotifyImageUrl(json.thumbnail) ? json.thumbnail : "",
+  };
 }
