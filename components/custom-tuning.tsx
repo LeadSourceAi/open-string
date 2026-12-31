@@ -4,12 +4,15 @@ import { useMemo, useState } from "react";
 import { useStudio } from "@/components/studio-context";
 import { createId } from "@/lib/id";
 import { capoEffectLine } from "@/lib/music/fretboard";
-import { midiLabel } from "@/lib/music/pitch";
+import { noteName } from "@/lib/music/pitch";
 import { resolveTuning } from "@/lib/music/tunings";
+
+const REGISTER = ["", "lowest", "low", "middle", "high", "highest"] as const;
 
 const CHOICES = Array.from({ length: 49 }, (_, index) => {
   const midi = 28 + index;
-  return { midi, label: midiLabel(midi, false) };
+  const octave = Math.floor(midi / 12) - 1;
+  return { midi, label: `${noteName(midi, false)} · ${REGISTER[octave] ?? "note"}` };
 });
 
 const OPEN_D = [38, 45, 50, 54, 57, 62];

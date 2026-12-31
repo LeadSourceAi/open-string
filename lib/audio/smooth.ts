@@ -16,17 +16,25 @@ export function median(values: readonly number[]): number {
 export class PitchSmoother {
   private window: number[] = [];
   private ema: number | null = null;
+  private misses = 0;
 
   constructor(
     private readonly windowSize = 5,
     private readonly alpha = 0.35,
     private readonly resetCents = 100,
+    private readonly silenceFrames = 5,
   ) {}
 
   push(frequency: number | null): number | null {
     if (frequency == null || !Number.isFinite(frequency) || frequency <= 0) {
+      this.misses += 1;
+      if (this.misses >= this.silenceFrames) {
+        this.reset();
+        return null;
+      }
       return this.ema;
     }
+    this.misses = 0;
     if (this.ema != null && Math.abs(centsBetween(frequency, this.ema)) > this.resetCents) {
       this.window = [frequency];
       this.ema = frequency;
@@ -42,6 +50,7 @@ export class PitchSmoother {
   reset(): void {
     this.window = [];
     this.ema = null;
+    this.misses = 0;
   }
 }
 

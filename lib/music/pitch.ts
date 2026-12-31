@@ -200,6 +200,26 @@ export function midiLabel(midi: number, flats: boolean): string {
   return `${name}${octave}`;
 }
 
+/** User-facing note name with no octave number: A, F#, Bb. */
+export function noteName(midi: number, flats: boolean): string {
+  return midiToSpelled(midi, flats).name;
+}
+
+/**
+ * Spoken string label. Repeated names use low/high instead of octave numbers,
+ * so the two E strings stay easy to tell apart.
+ */
+export function stringNoteLabel(midi: readonly number[], index: number, flats: boolean): string {
+  const name = noteName(midi[index] ?? 0, flats);
+  const matches = midi
+    .map((note, cursor) => (noteName(note, flats) === name ? cursor : -1))
+    .filter((cursor) => cursor >= 0);
+  if (matches.length < 2) return name;
+  if (index === matches[0]) return `Low ${name}`;
+  if (index === matches[matches.length - 1]) return `High ${name}`;
+  return name;
+}
+
 /** Frets are relative to the capo. -1 is muted. Open strings are stopped by the capo. */
 export function soundingMidis(
   openMidi: readonly number[],

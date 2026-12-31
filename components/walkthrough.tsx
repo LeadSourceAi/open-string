@@ -21,8 +21,8 @@ const CARDS = [
   },
   {
     kicker: "The tuner",
-    title: "Readable from a stand",
-    body: "The note is huge. Flat and sharp are obvious. The screen flashes green when the string is in tune.",
+    title: "Play a string",
+    body: "The note is huge. It says Tune up, Tune down, or In tune. Tap a string to hear it.",
   },
 ] as const;
 

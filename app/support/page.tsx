@@ -25,8 +25,8 @@ export default function SupportPage() {
       </p>
       <h2 className="pt-2 text-sm font-semibold text-ink">Tuner</h2>
       <p>
-        Tap Start tuner and allow the microphone. Guided mode follows each string. Chromatic mode names any note. The
-        screen flashes green when the string is in tune.
+        Tap Start tuner and allow the microphone. Play a string. The screen says Tune up, Tune down, or In tune.
+        Tap a string to hear it. When every string is in tune, the tuner says All tuned.
       </p>
       <h2 className="pt-2 text-sm font-semibold text-ink">Ask</h2>
       <p>

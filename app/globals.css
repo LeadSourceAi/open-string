@@ -166,8 +166,18 @@ input[type="range"] {
   mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
 }
 
-.needle {
-  transition: transform 140ms linear;
+.tuner-stage {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--elev), inset 0 1px 0 var(--sheen);
+}
+
+.tuner-needle {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--amber) 45%, transparent);
+}
+
+.tune-pulse {
+  animation: tune-pulse 700ms ease-out;
 }
 
 @media (min-width: 768px) {
@@ -239,6 +249,24 @@ input[type="range"] {
   }
   50% {
     opacity: 0.55;
+  }
+}
+
+@keyframes tune-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--emerald) 55%, transparent),
+      0 0 42px color-mix(in srgb, var(--emerald) 42%, transparent);
+  }
+  40% {
+    transform: scale(1.015);
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--emerald) 70%, transparent),
+      0 0 56px color-mix(in srgb, var(--emerald) 55%, transparent);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 

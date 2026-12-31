@@ -7,7 +7,7 @@ import { hearVoicing } from "@/components/chord-sheet";
 import { KeyPicker } from "@/components/key-picker";
 import { useStudio } from "@/components/studio-context";
 import { parseChordSymbol, slashCaption } from "@/lib/music/chord";
-import { keyName, midiLabel, preferFlats } from "@/lib/music/pitch";
+import { keyName, noteName, preferFlats } from "@/lib/music/pitch";
 import { plansForKey, type TuningKeyPlan } from "@/lib/music/tuning-key";
 import { tuningById } from "@/lib/music/tunings";
 
@@ -148,7 +148,7 @@ function TuningPlanCard({
         ) : null}
       </div>
       <p className="mt-2 text-xs leading-5 text-muted">{tuning.character}</p>
-      <p className="mt-2 text-xs text-ink">{tuning.midi.map((midi) => midiLabel(midi, tuning.flats)).join("  ")}</p>
+      <p className="mt-2 text-xs text-ink">{tuning.midi.map((midi) => noteName(midi, tuning.flats)).join("  ")}</p>
       <button type="button" onClick={onTune} className="mt-3 min-h-12 w-full rounded-2xl border border-ink/15 font-semibold">
         Tune to {plan.name}
       </button>
