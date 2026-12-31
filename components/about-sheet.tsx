@@ -99,6 +99,7 @@ export function AboutSheet({ onClose }: { onClose: () => void }) {
             Support
           </a>
         </div>
+        <p className="mt-3 text-xs text-muted">Version 1.0</p>
 
         <button type="button" onClick={onClose} className="mt-6 mb-2 min-h-12 w-full rounded-2xl bg-amber text-base font-semibold text-onfill">
           Done

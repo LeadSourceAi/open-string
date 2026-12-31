@@ -10,17 +10,17 @@ export default function SupportPage() {
   return (
     <SitePage title="Support">
       <p>
-        Open String helps you play guitar. Spin the wheel to a key, see where the capo goes, try other tunings, and
+        Open String helps you play guitar. Tap the song’s key, see where the capo goes, try other tunings, and
         tune with a large, readable meter.
       </p>
       <h2 className="pt-2 text-sm font-semibold text-ink">Wheel</h2>
       <p>
-        Pick major or minor, then spin to the key. The app shows the capo fret and the shapes to play. Tap a chord to
+        Pick major or minor, then tap the key. The app shows the capo fret and the shapes to play. Tap a chord to
         see the diagram and hear a real guitar recording. More options holds play style, sevenths, and practice.
       </p>
       <h2 className="pt-2 text-sm font-semibold text-ink">Tunings</h2>
       <p>
-        Spin to a key, then pick one tuning. Its capo and chords stay on the screen. You can save a custom tuning of
+        Tap a key, then pick one tuning. Its capo and chords show below. You can save a custom tuning of
         any six notes.
       </p>
       <h2 className="pt-2 text-sm font-semibold text-ink">Tuner</h2>

@@ -7,7 +7,7 @@ const CARDS = [
   {
     kicker: "The wheel",
     title: "What key is the song in?",
-    body: "Spin to the key. It tells you where to put the capo, then the shapes to play.",
+    body: "Tap the song’s key. It tells you where to put the capo, then the shapes to play.",
   },
   {
     kicker: "The chords",

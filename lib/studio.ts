@@ -34,9 +34,9 @@ export type Studio = {
 export const DEFAULT_STUDIO: Studio = {
   tab: "wheel",
   tuningId: "standard",
-  songPc: 10,
+  songPc: 7,
   mode: "major",
-  shapeId: "G",
+  shapeId: "auto",
   vibe: "all",
   hideInstallTip: false,
   tunerMode: "guided",

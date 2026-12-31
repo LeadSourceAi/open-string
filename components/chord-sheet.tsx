@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChordDiagram } from "@/components/chord-diagram";
 import { useModal } from "@/components/use-modal";
 import { VibeFilterBar } from "@/components/vibe-filter";
-import { audioContext, playReference, strumFrequencies } from "@/lib/audio/engine";
+import { audioContext, strumFrequencies } from "@/lib/audio/engine";
 import { parseChordSymbol, slashCaption } from "@/lib/music/chord";
 import { difficultyOf, goalScore, type VoicingGoal } from "@/lib/music/fretboard";
 import { type Mode, soundingFrequencies } from "@/lib/music/pitch";
@@ -22,7 +22,6 @@ export function hearVoicing(voicing: Voicing, tuning: Tuning, capo = 0) {
 
 export function ChordDetail({
   symbol,
-  roman,
   tuning,
   capo,
   mode,
@@ -103,14 +102,13 @@ export function ChordDetail({
         <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-ink/20" />
         <div className="flex items-start justify-between gap-3 px-5 pt-3">
           <div className="min-w-0">
-            <p className="eyebrow">{roman ?? "Voicing"}</p>
             <h2 id="chord-sheet-title" className="font-display mt-1 truncate text-5xl leading-none">
               {title}
             </h2>
             {slash ? <p className="mt-1 text-sm text-copper">{slash}</p> : null}
             <p className="mt-1 text-sm text-muted">
-              {sounding && sounding !== title ? `Sounds as ${sounding}` : "Sounds as written"}
-              {capo > 0 ? ` · above capo ${capo}` : ""}
+              {sounding && sounding !== title ? `Sounds like ${sounding}` : "Sounds as written"}
+              {capo > 0 ? ` · capo ${capo}` : ""}
             </p>
           </div>
           <button
@@ -147,7 +145,7 @@ export function ChordDetail({
                       size="lg"
                       dotLabel={dotLabel}
                       onPlay={() => hearVoicing(voicing, tuning, capo)}
-                      caption={capo > 0 ? `Tuned notes, then capo ${capo}` : tuning.name}
+                      caption=""
                     />
                   </div>
                   <button
@@ -183,18 +181,9 @@ export function ChordDetail({
           </div>
         ) : null}
 
-        <button
-          type="button"
-          className="pb-safe mb-1 min-h-11 text-sm text-muted"
-          onClick={() => {
-            audioContext();
-            const midi = tuning.midi[0] ?? 40;
-            void playReference(440 * 2 ** ((midi - 69) / 12));
-          }}
-        >
-          {slides.length > 1 ? "Swipe for more grips · " : ""}
-          Reference: low string of {tuning.name}
-        </button>
+        <p className="pb-safe mb-1 flex min-h-11 items-center justify-center text-sm text-muted">
+          {slides.length > 1 ? "Swipe for more ways to play it" : " "}
+        </p>
       </div>
     </div>
   );
