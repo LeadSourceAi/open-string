@@ -161,7 +161,11 @@ export async function strumFrequencies(frequencies: number[]): Promise<void> {
 
 /** Tuner reference: the same recorded guitar note, one string. */
 export async function playReference(frequency: number): Promise<void> {
-  const ctx = audioContext();
-  const [note] = await prepare([frequency]);
-  playBuffer(ctx, note.buffer, note.rate, ctx.currentTime + 0.01, 1.7);
+  try {
+    const ctx = audioContext();
+    const [note] = await prepare([frequency]);
+    playBuffer(ctx, note.buffer, note.rate, ctx.currentTime + 0.01, 1.7);
+  } catch {
+    /* A missing sample should not crash the tuner or chord sheet. */
+  }
 }

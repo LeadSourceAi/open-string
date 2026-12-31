@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChordDiagram } from "@/components/chord-diagram";
 import { hearVoicing } from "@/components/chord-sheet";
+import { useModal } from "@/components/use-modal";
 import { useStudio } from "@/components/studio-context";
 import {
   answerQuestion,
@@ -11,6 +12,8 @@ import {
   type HelperAnswer,
   type HelperDiagram,
 } from "@/lib/helper";
+import { parseHelperHistory } from "@/lib/helper-history";
+import { MAX_HELPER_MESSAGES, MAX_HELPER_TEXT } from "@/lib/limits";
 import { resolveTuning, type Tuning } from "@/lib/music/tunings";
 import type { Voicing } from "@/lib/music/voicing";
 
@@ -23,34 +26,35 @@ type ChatMessage = {
   answer?: HelperAnswer;
 };
 
+function loadHistory(): ChatMessage[] {
+  if (typeof window === "undefined") return [];
+  return parseHelperHistory(localStorage.getItem(HISTORY_KEY));
+}
+
 export function HelperChat({ onClose }: { onClose: () => void }) {
   const { studio, update } = useStudio();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(loadHistory);
   const [draft, setDraft] = useState("");
-  const [historyReady, setHistoryReady] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
+  const dialog = useModal(onClose);
   const tuning = resolveTuning(studio.tuningId, studio.customTunings);
 
   useEffect(() => {
-    const stored = localStorage.getItem(HISTORY_KEY);
-    if (!stored) return;
-    try {
-      const parsed = JSON.parse(stored) as ChatMessage[];
-      if (Array.isArray(parsed)) setMessages(parsed.slice(-40));
-    } catch {
-      localStorage.removeItem(HISTORY_KEY);
-    }
-    setHistoryReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!historyReady) return;
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(messages.slice(-40)));
+    localStorage.setItem(
+      HISTORY_KEY,
+      JSON.stringify(
+        messages.slice(-MAX_HELPER_MESSAGES).map((message) => ({
+          id: message.id,
+          role: message.role,
+          text: message.text.slice(0, MAX_HELPER_TEXT),
+        })),
+      ),
+    );
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
-  }, [historyReady, messages]);
+  }, [messages]);
 
   function ask(text: string) {
-    const trimmed = text.trim();
+    const trimmed = text.trim().slice(0, MAX_HELPER_TEXT);
     if (!trimmed) return;
     const answer = answerQuestion(trimmed, {
       tuning,
@@ -103,6 +107,7 @@ export function HelperChat({ onClose }: { onClose: () => void }) {
   return (
     <div className="scrim fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="helper-title"

@@ -20,7 +20,6 @@ import { KEY_WHEEL, preferFlats, tonicName } from "@/lib/music/pitch";
 import { pitchNames } from "@/lib/music/fretboard";
 import { resolveTuning, uniformOffset, type Tuning } from "@/lib/music/tunings";
 import type { DotLabel } from "@/lib/studio";
-import type { PaletteChord } from "@/lib/music/capo";
 
 export function WheelTab() {
   const { studio, update } = useStudio();

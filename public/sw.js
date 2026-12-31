@@ -1,4 +1,4 @@
-const CACHE = "open-string-shell-v2";
+const CACHE = "open-string-shell-v3";
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 
 function sampleUrls() {
@@ -8,6 +8,18 @@ function sampleUrls() {
     urls.push(`/samples/guitar/${name}.mp3`);
   }
   return urls;
+}
+
+function sameOrigin(url) {
+  return url.origin === self.location.origin;
+}
+
+function cacheable(response) {
+  return Boolean(response && response.ok && response.type === "basic");
+}
+
+function sensitiveNavigation(url) {
+  return url.searchParams.has("code") || url.searchParams.has("state") || url.searchParams.has("error");
 }
 
 self.addEventListener("install", (event) => {
@@ -32,13 +44,14 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (!sameOrigin(url)) return;
+  if (url.pathname.startsWith("/api/")) return;
   if (url.pathname.startsWith("/samples/")) {
     event.respondWith(cacheFirst(request));
     return;
   }
   if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request));
+    event.respondWith(networkFirst(request, url));
   }
 });
 
@@ -46,16 +59,20 @@ async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  const cache = await caches.open(CACHE);
-  cache.put(request, response.clone());
+  if (cacheable(response)) {
+    const cache = await caches.open(CACHE);
+    cache.put(request, response.clone());
+  }
   return response;
 }
 
-async function networkFirst(request) {
+async function networkFirst(request, url) {
   try {
     const response = await fetch(request);
-    const cache = await caches.open(CACHE);
-    cache.put(request, response.clone());
+    if (cacheable(response) && !sensitiveNavigation(url)) {
+      const cache = await caches.open(CACHE);
+      cache.put(request, response.clone());
+    }
     return response;
   } catch {
     return (await caches.match(request)) || (await caches.match("/"));

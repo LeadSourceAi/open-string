@@ -31,10 +31,9 @@ export function AppShell() {
   const [about, setAbout] = useState(false);
   const [ask, setAsk] = useState(false);
   const [tuningOpen, setTuningOpen] = useState(false);
-  const [ready, setReady] = useState(false);
+  const ready = useSyncExternalStore(subscribeNothing, clientReady, serverNotReady);
 
   useEffect(() => {
-    setReady(true);
     if ("serviceWorker" in navigator) {
       void navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
@@ -46,10 +45,13 @@ export function AppShell() {
     if (shared.tuningId && !shared.notes) patch.tuningId = shared.tuningId;
     if (shared.notes) {
       const id = createId();
-      patch.customTunings = [{ id, name: shared.title || "Shared tuning", midi: shared.notes }, ...studio.customTunings];
+      patch.customTunings = [
+        { id, name: (shared.title || "Shared tuning").slice(0, 40), midi: shared.notes },
+        ...studio.customTunings,
+      ].slice(0, 12);
       patch.tuningId = `custom:${id}`;
     }
-    if (shared.chords) patch.tab = "songs";
+    if (shared.chords || shared.title) patch.tab = "songs";
     if (Object.keys(patch).length > 0) update(patch);
     // Apply a shared link once, after the saved studio has loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -216,6 +218,14 @@ function BackToTop() {
 
 function subscribeNothing() {
   return () => {};
+}
+
+function clientReady() {
+  return true;
+}
+
+function serverNotReady() {
+  return false;
 }
 
 function iosSafariNeedsTip() {

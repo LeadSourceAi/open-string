@@ -25,7 +25,8 @@ const SECTION_RE = /^\[([^[\]]+)\]$/;
 const INLINE_RE = /\[([^[\]]+)\]/g;
 
 export function parseChordSheet(source: string): SheetLine[] {
-  const lines = source.replace(/\r\n/g, "\n").split("\n");
+  const clipped = source.slice(0, 20_000);
+  const lines = clipped.replace(/\r\n/g, "\n").split("\n").slice(0, 400);
   return lines.map((line, lineIndex) => parseLine(line, lineIndex));
 }
 

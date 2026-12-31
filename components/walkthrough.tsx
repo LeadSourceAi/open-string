@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useModal } from "@/components/use-modal";
 
 const CARDS = [
   {
@@ -29,18 +30,12 @@ export function Walkthrough({ onDone }: { onDone: () => void }) {
   const [index, setIndex] = useState(0);
   const card = CARDS[index]!;
   const last = index === CARDS.length - 1;
-
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, []);
+  const dialog = useModal(onDone);
 
   return (
     <div className="scrim fixed inset-0 z-[60] flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center">
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="walk-title"
