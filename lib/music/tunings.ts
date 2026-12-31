@@ -249,14 +249,15 @@ export function tuningById(id: string): Tuning {
 export function parseCustomTunings(value: unknown): CustomTuning[] {
   if (!Array.isArray(value)) return [];
   const tunings: CustomTuning[] = [];
-  for (const entry of value) {
+  for (const entry of value.slice(0, 12)) {
     if (!entry || typeof entry !== "object") continue;
     const raw = entry as Partial<CustomTuning>;
     if (typeof raw.id !== "string" || typeof raw.name !== "string" || !raw.name.trim()) continue;
+    if (!/^[A-Za-z0-9:_-]{1,64}$/.test(raw.id)) continue;
     if (!Array.isArray(raw.midi) || raw.midi.length !== 6) continue;
     const midi = raw.midi.map(Number);
     if (midi.some((note) => !Number.isInteger(note) || note < 24 || note > 90)) continue;
-    tunings.push({ id: raw.id, name: raw.name.trim(), midi });
+    tunings.push({ id: raw.id, name: raw.name.trim().slice(0, 40), midi });
   }
   return tunings;
 }

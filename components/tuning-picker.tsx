@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useModal } from "@/components/use-modal";
 import { useStudio } from "@/components/studio-context";
 import { pitchNames } from "@/lib/music/fretboard";
 import { TUNINGS, resolveTuning } from "@/lib/music/tunings";
@@ -8,19 +8,7 @@ import { TUNINGS, resolveTuning } from "@/lib/music/tunings";
 export function TuningPicker({ onClose }: { onClose: () => void }) {
   const { studio, update } = useStudio();
   const current = resolveTuning(studio.tuningId, studio.customTunings);
-
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+  const dialog = useModal(onClose);
 
   function choose(id: string) {
     update({ tuningId: id, lockedString: null });
@@ -30,6 +18,7 @@ export function TuningPicker({ onClose }: { onClose: () => void }) {
   return (
     <div className="scrim fixed inset-0 z-50 flex items-end justify-center sm:items-center" onClick={onClose}>
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tuning-picker-title"

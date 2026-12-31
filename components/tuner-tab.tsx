@@ -60,6 +60,9 @@ export function TunerTab() {
     async function start() {
       try {
         audioContext();
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new DOMException("No microphone was found on this device.", "NotFoundError");
+        }
         stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: false,
@@ -114,6 +117,10 @@ export function TunerTab() {
       }
     }
 
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void ctx.resume();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     void start();
     return () => {
       stopped = true;
@@ -121,6 +128,7 @@ export function TunerTab() {
       source?.disconnect();
       stream?.getTracks().forEach((track) => track.stop());
       pitchSmoother.reset();
+      document.removeEventListener("visibilitychange", onVisibility);
       setLive(false);
     };
   }, [running]);

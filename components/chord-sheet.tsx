@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChordDiagram } from "@/components/chord-diagram";
+import { useModal } from "@/components/use-modal";
 import { VibeFilterBar } from "@/components/vibe-filter";
 import { audioContext, playReference, strumFrequencies } from "@/lib/audio/engine";
 import { parseChordSymbol, slashCaption } from "@/lib/music/chord";
@@ -16,7 +17,7 @@ const NO_RING: number[] = [];
 
 export function hearVoicing(voicing: Voicing, tuning: Tuning, capo = 0) {
   audioContext();
-  void strumFrequencies(soundingFrequencies(tuning.midi, voicing.frets, capo));
+  void strumFrequencies(soundingFrequencies(tuning.midi, voicing.frets, capo)).catch(() => {});
 }
 
 export function ChordDetail({
@@ -61,6 +62,7 @@ export function ChordDetail({
     return [...exact.sort(byGoal), ...rest.sort(byGoal)];
   }, [symbol, tuning, vibe, preferStandardShapes, ringOpen, voicingGoal]);
   const scroller = useRef<HTMLDivElement>(null);
+  const dialog = useModal(onClose);
   const [index, setIndex] = useState(0);
   const active = slides[Math.min(index, Math.max(slides.length - 1, 0))];
   const title = active?.symbol ?? symbol;
@@ -68,19 +70,6 @@ export function ChordDetail({
   const sounding = active ? heardChord(active, tuning, capo, mode, spellingTonic) : null;
   const soundingRoot = parseChordSymbol(sounding ?? title)?.rootPc ?? parsed?.rootPc ?? 0;
   const slash = slashCaption(title);
-
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
 
   useEffect(() => {
     const el = scroller.current;
@@ -106,6 +95,7 @@ export function ChordDetail({
   return (
     <div className="scrim fixed inset-0 z-50 flex items-end justify-center" onClick={onClose}>
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="chord-sheet-title"
