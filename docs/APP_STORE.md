@@ -20,7 +20,7 @@ Wheel: pick major or minor, spin to the key, and see where the capo goes and whi
 
 Tunings: pick a key, then one tuning at a time. Standard, Drop D, open tunings, and your own six notes.
 
-Tuner: a large note name, clear flat and sharp, and a green flash when the string is in tune. Guided mode follows each string. Chromatic mode names any note.
+Tuner: a large note name, Tune up or Tune down, and a green In tune hold. Auto finds the string you play. Tap a string to hear it.
 
 Ask: type a capo, chord, key, or tuning question. Answers stay on the phone. No account, no ads, no tracking.
 
